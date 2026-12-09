@@ -25,12 +25,14 @@ pub fn queue_dir() -> PathBuf {
     notify_dir().join("queue")
 }
 
-/// helper 的 PID 文件。
+/// helper 的 PID 文件（只有 macOS 的 helper 会用）。
+#[allow(dead_code)]
 pub fn helper_pid_path() -> PathBuf {
     notify_dir().join("helper.pid")
 }
 
-/// 上一次显示过的通知。
+/// 上一次显示过的通知（只有 macOS 的 helper 会用）。
+#[allow(dead_code)]
 pub fn last_notice_path() -> PathBuf {
     notify_dir().join("last.json")
 }
