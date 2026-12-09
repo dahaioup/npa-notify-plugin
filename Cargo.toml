@@ -1,0 +1,62 @@
+[package]
+name = "npa-notify"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.82"
+license = "MIT OR Apache-2.0"
+description = "NPA 通知插件：跨平台系统通知服务，带 MCP 接口供其它插件调用"
+repository = "https://github.com/dahaioup/npa-notify-plugin"
+keywords = ["npa", "notification", "plugin", "mcp"]
+categories = ["os::unix-apis", "os::windows-apis"]
+
+[[bin]]
+name = "npa-notify"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+clap = { version = "4", features = ["derive"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+# HTTP：MCP 端点 + REST 接口
+axum = { version = "0.8", default-features = false, features = ["http1", "json", "tokio"] }
+tokio = { version = "1", features = [
+    "rt-multi-thread",
+    "macros",
+    "net",
+    "io-util",
+    "io-std",
+    "sync",
+    "time",
+    "signal",
+    "fs",
+] }
+
+# 系统通知
+# - Linux / Windows：notify-rust（Linux 走 D-Bus，纯 Rust 的 zbus，不需要装 libnotify）
+# - macOS：UNUserNotificationCenter 必须是带 bundle id 的 App 进程，
+#   所以 macOS 用 mac-usernotifications 驱动 helper .app 显示通知
+[target.'cfg(not(target_os = "macos"))'.dependencies]
+notify-rust = "4"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+mac-usernotifications = "0.3"
+# 通知点击会被系统当作「激活应用」处理，helper 必须是一个真正的 Cocoa 应用，
+# 否则系统等不到 Apple Event 响应，会退回到「选择打开方式」的弹窗。
+objc2 = "0.6"
+objc2-foundation = "0.3"
+objc2-app-kit = "0.3"
+# kill(pid, 0) 探活 helper 进程。
+libc = "0.2"
+# 队列文件名用的随机后缀。
+getrandom = "0.3"
+
+[profile.release]
+opt-level = "z"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true

@@ -1,0 +1,42 @@
+// Linux / Windows 的系统通知：都用 notify-rust。
+//
+// - Linux 走 D-Bus（org.freedesktop.Notifications），纯 Rust 实现（zbus），不依赖 libnotify。
+// - Windows 走 WinRT toast。
+//
+// 两边都是「显示通知 + 拿一个句柄」，句柄在后台线程里等用户点击，点完在回调里打开链接。
+use super::Notification;
+use anyhow::{anyhow, Result};
+use notify_rust::Notification as SystemNotification;
+
+/// 通知超时时间（秒）。用户过一会儿再点通知中心的通知也能点得动，所以给得比较长。
+const TIMEOUT_SECS: u64 = 3600;
+
+pub fn send(notice: &Notification) -> Result<()> {
+    let mut notification = SystemNotification::new();
+    let body = if notice.source.trim().is_empty() {
+        notice.body.clone()
+    } else {
+        format!("{}\n{}", notice.source, notice.body)
+    };
+    notification
+        .summary(&notice.title)
+        .body(&body)
+        .action("open", "打开")
+        .timeout(std::time::Duration::from_secs(TIMEOUT_SECS));
+
+    let url = notice.url.clone();
+    let handle = notification
+        .show()
+        .map_err(|e| anyhow!("系统通知失败: {e}"))?;
+
+    // 点击回调在后台线程里跑，避免阻塞调用方。
+    std::thread::spawn(move || {
+        handle.wait_for_action(|action| {
+            // "open" 是我们加的按钮；"default" 是点了通知正文。
+            if action == "open" || action == "default" {
+                super::open_url(&url);
+            }
+        });
+    });
+    Ok(())
+}
