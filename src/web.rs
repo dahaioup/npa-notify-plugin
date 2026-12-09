@@ -38,6 +38,7 @@ const PAGE: &str = r#"<!doctype html>
   <input id="title" placeholder="标题">
   <input id="body" placeholder="正文" style="margin-top:8px">
   <input id="url" placeholder="点击后打开的链接（可选）" style="margin-top:8px">
+  <input id="timeout" type="number" placeholder="保留时长（秒，0 = 默认 3600）" style="margin-top:8px">
   <button onclick="send()">发送</button>
   <pre id="out" style="margin-top:12px;display:none"></pre>
 </section>
@@ -61,7 +62,8 @@ async function send(){
   out.textContent = JSON.stringify(await post('/api/notify', {
     title: document.getElementById('title').value,
     body: document.getElementById('body').value,
-    url: document.getElementById('url').value
+    url: document.getElementById('url').value,
+    timeout_secs: Number(document.getElementById('timeout').value || 0)
   }), null, 2);
   refresh();
 }
@@ -118,6 +120,7 @@ async fn api_notify(_state: State<Arc<AppState>>, Json(body): Json<Value>) -> Re
         "body": body.get("body").and_then(|v| v.as_str()).unwrap_or_default(),
         "url": body.get("url").and_then(|v| v.as_str()).unwrap_or_default(),
         "source": body.get("source").and_then(|v| v.as_str()).unwrap_or_default(),
+        "timeout_secs": body.get("timeout_secs").and_then(|v| v.as_u64()).unwrap_or_default(),
     });
     match crate::tools::call("notify_send", args).await {
         Ok(value) => (StatusCode::OK, Json(value)).into_response(),

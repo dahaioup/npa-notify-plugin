@@ -8,8 +8,8 @@ use super::Notification;
 use anyhow::{anyhow, Result};
 use notify_rust::Notification as SystemNotification;
 
-/// 通知超时时间（秒）。用户过一会儿再点通知中心的通知也能点得动，所以给得比较长。
-const TIMEOUT_SECS: u64 = 3600;
+/// 通知超时时间（秒）的默认值。用户过一会儿再点通知中心的通知也能点得动，所以给得比较长。
+const DEFAULT_TIMEOUT_SECS: u64 = 3600;
 
 pub fn send(notice: &Notification) -> Result<()> {
     let mut notification = SystemNotification::new();
@@ -18,11 +18,16 @@ pub fn send(notice: &Notification) -> Result<()> {
     } else {
         format!("{}\n{}", notice.source, notice.body)
     };
+    let timeout = if notice.timeout_secs == 0 {
+        DEFAULT_TIMEOUT_SECS
+    } else {
+        notice.timeout_secs
+    };
     notification
         .summary(&notice.title)
         .body(&body)
         .action("open", "打开")
-        .timeout(std::time::Duration::from_secs(TIMEOUT_SECS));
+        .timeout(std::time::Duration::from_secs(timeout));
 
     let url = notice.url.clone();
     let handle = notification

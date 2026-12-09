@@ -32,7 +32,8 @@ const HELPER_BUNDLE_ID: &str = "com.npa.notify";
 /// helper 空闲多久之后自动退出（秒）。退出前会先删掉 PID 文件，下次能重新拉起。
 const HELPER_IDLE_TIMEOUT: Duration = Duration::from_secs(300);
 /// 通知等待用户操作的超时时间。太短的话，用户过一会儿再点通知中心的通知就点不动了。
-const NOTIFY_TIMEOUT: Duration = Duration::from_secs(3600);
+/// 每条通知可以单独指定（timeout_secs），0 表示用这个默认值。
+const DEFAULT_NOTIFY_TIMEOUT: Duration = Duration::from_secs(3600);
 /// 轮询队列的间隔。
 const POLL_INTERVAL: Duration = Duration::from_millis(500);
 /// 当前还有几条通知在等用户点击。
@@ -44,6 +45,9 @@ struct QueuedNotice {
     title: String,
     body: String,
     url: String,
+    /// 等待用户点击的时长（秒）；0 表示用默认。
+    #[serde(default)]
+    timeout_secs: u64,
 }
 
 impl From<&Notification> for QueuedNotice {
@@ -52,6 +56,7 @@ impl From<&Notification> for QueuedNotice {
             title: n.title.clone(),
             body: n.body.clone(),
             url: n.url.clone(),
+            timeout_secs: n.timeout_secs,
         }
     }
 }
@@ -376,6 +381,11 @@ fn show_and_wait(notice: &QueuedNotice) {
     let url = notice.url.clone();
 
     // 主 run loop 起来的瞬间可能比队列处理晚一点，失败就重试一会儿。
+    let timeout = if notice.timeout_secs == 0 {
+        DEFAULT_NOTIFY_TIMEOUT
+    } else {
+        Duration::from_secs(notice.timeout_secs)
+    };
     for _ in 0..100 {
         let title = notice.title.clone();
         let body = notice.body.clone();
@@ -385,7 +395,7 @@ fn show_and_wait(notice: &QueuedNotice) {
                 .message(body)
                 .action(mac_usernotifications::Action::button("open", "打开"))
                 .default_sound()
-                .timeout(NOTIFY_TIMEOUT);
+                .timeout(timeout);
             let handle = notification.send().await?;
             handle.response().await
         });
