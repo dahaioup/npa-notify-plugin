@@ -122,3 +122,14 @@ cargo run --release -- serve      # 只起本地 HTTP，浏览器打开 http://1
 ## 体积
 
 单平台二进制约 1.4 MB，`tar.gz` 约 0.7 MB（CI 门禁 5 MiB，用户要求 ≤10 MB）。
+实测五平台产物 tar.gz：darwin-arm64 0.70 MiB、darwin-amd64 0.74 MiB、windows-amd64 0.72 MiB、
+linux-arm64 1.03 MiB、linux-amd64 1.08 MiB。
+
+## 文档与示例的隐私红线
+
+通知服务会经手标题、正文、跳转链接，这些内容常常来自真实业务，所以：
+
+- **仓库里的示例一律用占位符**：账号写 `example.com`，人名写「同事」，链接写 `uid=1`；
+- 不要把真实收件人、发件人、邮件标题、内网地址、节点 ID 写进 README、注释或测试数据；
+- 已经提交过的隐私内容不能靠「再改一次」清掉：要么 `git filter-branch` 重写历史，
+  要么删库重建（本项目踩过这个坑）。
